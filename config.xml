@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.xpromanager.catalogo" version="1.3.7"
+        xmlns="http://www.w3.org/ns/widgets"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:cdv="http://cordova.apache.org/ns/cordova/1.0">
+
+    <name>X Pro Manager</name>
+    <description>X Pro Manager — Catálogo: gestão da loja (pedidos, produtos, clientes e configurações) do Catálogo de Distribuidora X Pro.</description>
+    <author email="lihwilliannn@gmail.com">X Pro</author>
+
+    <content src="index.html" />
+    <icon src="icon.png" />
+    <splash src="splash.png" />
+
+    <!-- Leitor de código de barras pela câmera (fork AndroidX do
+         phonegap-plugin-barcodescanner; o original usa support-v4 e o
+         metodo Gradle removido compile() — reprovado no check_plugins) -->
+    <plugin name="@red-mobile/cordova-plugin-barcodescanner" spec="^9.1.0" />
+    <!-- HTTP nativo: a WebView esbarra no CORS do Worker (ele nao envia
+         Access-Control-Allow-Origin); com este plugin as chamadas da API
+         saem nativas, sem CORS. No navegador (testes) o app usa fetch. -->
+    <plugin name="cordova-plugin-advanced-http" spec="^3.3.1" />
+    <plugin name="cordova-plugin-file" spec="^8.1.0" />
+    <!-- Push FCM (pedido novo toca com o app FECHADO — 2026-12-10).
+         Só o módulo de mensageria (sem analytics/auth/crashlytics).
+         Exige google-services.json na RAIZ do projeto (app Android
+         com.xpromanager.catalogo do projeto Firebase will-player-tv,
+         baixado do console pelo dono). PROVADO no Actions
+         (2026-12-10, run 48601407937): sem o arquivo o build QUEBRA
+         (processDebugGoogleServices). Por isso o plugin fica FORA
+         até o google-services.json existir na raiz — recolocar os
+         dois juntos:
+         <plugin name="cordova-plugin-firebasex-messaging" spec="^1.0.4" />
+         O JS registerPush() já é no-op sem o plugin; o Worker envia
+         via FCM HTTP v1 com o secret FCM_SERVICE_ACCOUNT. -->
+
+    <access origin="*" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <allow-intent href="intent:*" />
+    <!-- A WebView NAO navega pra fora: quem abre link externo e o navegador
+         do sistema (catalogo, wa.me). As fotos da API carregam como <img>. -->
+
+    <preference name="AndroidXEnabled" value="true" />
+    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="splash-icon.png" />
+    <preference name="AndroidWindowSplashScreenBackground" value="#000000" />
+    <preference name="BackgroundColor" value="0xff000000" />
+    <preference name="Orientation" value="default" />
+
+    <platform name="android">
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest">
+            <manifest android:usesCleartextTraffic="true" />
+        </edit-config>
+    </platform>
+</widget>
