@@ -1,0 +1,33 @@
+name: Test install APK (emulator)
+on: workflow_dispatch
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK from delivery link
+        run: |
+          curl -sL -o manager.apk "https://muse.ai/files/1514167611771570/4633619556923642/14y5zduc6y0c51qclgo6ytx1/X-Pro-Manager-v137.apk"
+          ls -l manager.apk; md5sum manager.apk
+          python3 -c "import zipfile;z=zipfile.ZipFile('manager.apk');i=[x for x in z.infolist() if x.filename=='resources.arsc'][0];print('resources.arsc compress_type',i.compress_type);assert i.compress_type==0"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Install and launch on clean emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install manager.apk
+            adb shell pm list packages | grep com.xpromanager.catalogo
+            adb shell monkey -p com.xpromanager.catalogo -c android.intent.category.LAUNCHER 1
+            sleep 8
+            adb shell dumpsys activity activities | grep -i -m2 "topResumedActivity\|ResumedActivity"
+            adb exec-out screencap -p > screen.png
+            ls -l screen.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: install-proof
+          path: screen.png
