@@ -6,14 +6,15 @@ jobs:
     steps:
       - name: Download APK from delivery link
         run: |
-          curl -sL -o manager.apk "https://muse.ai/files/1514167611771570/4633619556923642/14y5zduc6y0c51qclgo6ytx1/X-Pro-Manager-v137.apk"
+          curl -sL -o manager.apk "https://muse.ai/files/1514167611771570/1743030597382660/0ri3fvnzkvxps4m04k4bzkh1/X-Pro-Manager-Catalogo-v137.apk"
           ls -l manager.apk; md5sum manager.apk
-          python3 -c "import zipfile;z=zipfile.ZipFile('manager.apk');i=[x for x in z.infolist() if x.filename=='resources.arsc'][0];print('resources.arsc compress_type',i.compress_type);assert i.compress_type==0"
+          echo "6126348921dbed7c18e29424ea62442e  manager.apk" | md5sum -c -
+          python3 -c "import zipfile;z=zipfile.ZipFile('manager.apk');i=[x for x in z.infolist() if x.filename=='resources.arsc'][0];print('resources.arsc',i.compress_type);assert i.compress_type==0;h=z.read('assets/www/index.html').decode();assert 'v1.3.7' in h and 'v1.2.0' not in h;print('footer v1.3.7 ok')"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - name: Install and launch on clean emulator
+      - name: Install, open and login on clean emulator (test store)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -23,11 +24,33 @@ jobs:
             adb install manager.apk
             adb shell pm list packages | grep com.xpromanager.catalogo
             adb shell monkey -p com.xpromanager.catalogo -c android.intent.category.LAUNCHER 1
-            sleep 8
-            adb shell dumpsys activity activities | grep -i -m2 "topResumedActivity\|ResumedActivity"
-            adb exec-out screencap -p > screen.png
-            ls -l screen.png
+            sleep 14
+            adb exec-out screencap -p > login.png
+            adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml ui-login.xml; grep -o "v1.3.7" ui-login.xml | head -1 || true
+            adb shell input tap 540 1055
+            sleep 1
+            adb shell input keycombination 113 29
+            adb shell input text "https://catalogo-distribuidora-test.anacarlabordignon.workers.dev"
+            adb shell input keyevent 111
+            sleep 1
+            adb shell input tap 540 1230
+            sleep 1
+            adb shell input text "modelo123"
+            adb shell input keyevent 111
+            sleep 1
+            adb exec-out screencap -p > filled.png
+            adb shell input tap 540 1415
+            sleep 10
+            adb exec-out screencap -p > after-login.png
+            adb shell uiautomator dump /sdcard/ui2.xml; adb pull /sdcard/ui2.xml ui-after.xml; head -c 3000 ui-after.xml; echo
+            ls -l *.png
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: install-proof
-          path: screen.png
+          path: |
+            login.png
+            filled.png
+            after-login.png
+            ui-login.xml
+            ui-after.xml
