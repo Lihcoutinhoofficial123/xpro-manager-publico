@@ -39,7 +39,7 @@ jobs:
             adb shell input keyevent 111
             sleep 1
             adb exec-out screencap -p > filled.png
-            adb shell input tap 540 1415
+            adb shell input tap 540 1585
             sleep 10
             adb exec-out screencap -p > after-login.png
             adb shell uiautomator dump /sdcard/ui2.xml; adb pull /sdcard/ui2.xml ui-after.xml; head -c 3000 ui-after.xml; echo
